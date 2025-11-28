@@ -8,4 +8,3 @@ class Product:
         self.category = category
         self.description = description
         self.picture = picture
-

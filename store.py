@@ -36,25 +36,31 @@ class Menu:
                width=20, height=2).pack(pady=10)
     
     # Функция отображения каталога товаров с фильтрацией пао категориям
-    def show_catalog(self) -> None:
+    def show_catalog(self, category=None) -> None:
         self.clear_window()
-        
+    
         Button(self.root, text="← Назад", command=self.create_main_menu).pack(anchor=NW, padx=10, pady=10)
-        
+
         # Выбор категории
         categories = self.catalog.get_categories()
         self.selected_category = StringVar()
-        self.selected_category.set(categories[0])
-        
+
+        # Если передана категория и она существует, используем ее
+        if category and category in categories:
+            self.selected_category.set(category)
+        else:
+            # Иначе используем первую категорию
+            self.selected_category.set(categories[0])
+
         OptionMenu(self.root, self.selected_category, *categories, 
                   command=self.on_category_change).pack(pady=10)
-        
+
         self.products_frame = Frame(self.root)
         self.products_frame.pack(fill=BOTH, expand=True, padx=10, pady=10)
-        
+
         self.current_page = 0
         self.products_per_page = 5
-        
+
         self.display_products()
     
     # Функция обработки смены категории товаров
@@ -134,14 +140,16 @@ class Menu:
     # Функция показывает детальную информацию о товаре
     def show_product_details(self, product):
         self.clear_window()
-        
+    
+        current_category = self.selected_category.get() if hasattr(self, 'selected_category') else None
+    
         Button(self.root, text="← Назад", 
-              command=lambda: self.show_catalog()).pack(anchor=NW, padx=10, pady=10)
-        
+          command=lambda cat=current_category: self.show_catalog(cat)).pack(anchor=NW, padx=10, pady=10)
+
         # Основная информация
         main_frame = Frame(self.root)
         main_frame.pack(fill=BOTH, expand=True, padx=20, pady=20)
-        
+
         # Изображение
         try:
             img = Image.open(product.picture)
@@ -152,27 +160,29 @@ class Menu:
             img_label.pack(pady=10)
         except:
             Label(main_frame, text="Изображение недоступно").pack(pady=10)
-        
+
         Label(main_frame, text=product.name, font=("Arial", 14, "bold")).pack(pady=5)
         Label(main_frame, text=f"Цена: {product.price:.2f} руб.", font=("Arial", 12)).pack(pady=5)
         Label(main_frame, text=f"Категория: {product.category}").pack(pady=5)
-        
+
         # Описание
         desc_frame = Frame(main_frame)
         desc_frame.pack(fill=X, pady=10)
         Label(desc_frame, text="Описание:", font=("Arial", 10, "bold")).pack(anchor=W)
         Label(desc_frame, text=product.description, wraplength=400, justify=LEFT).pack(anchor=W)
-        
+
         # Кнопки действий
         action_frame = Frame(main_frame)
         action_frame.pack(pady=20)
-        
+
         Button(action_frame, text="Добавить в корзину", 
               command=lambda: self.add_to_cart(product)).pack(side=LEFT, padx=5)
-        
+
+        # Создаем кнопку для избранного
         star_text = "Удалить из избранного" if self.favorites.is_favorite(product.id) else "Добавить в избранное"
-        Button(action_frame, text=star_text,
-              command=lambda: self.toggle_favorite(product)).pack(side=LEFT, padx=5)
+        fav_button = Button(action_frame, text=star_text)
+        fav_button.config(command=lambda p=product, b=fav_button: self.toggle_favorite_in_details(p, b))
+        fav_button.pack(side=LEFT, padx=5)
     
     # Функция добавления товара в корзину
     def add_to_cart(self, product):
@@ -185,11 +195,24 @@ class Menu:
             self.favorites.remove_item(product.id)
         else:
             self.favorites.add_item(product.id)
-        
-        # Обновляем отображение если находимся в каталоге
+
         if hasattr(self, 'products_frame'):
-            self.display_products()
+            try:
+                self.products_frame.winfo_exists()
+                self.display_products()
+            except:
+                pass
     
+    # Функция для переключения избранного
+
+    def toggle_favorite_in_details(self, product, button):
+        if self.favorites.is_favorite(product.id):
+            self.favorites.remove_item(product.id)
+            button.config(text="Добавить в избранное")
+        else:
+            self.favorites.add_item(product.id)
+            button.config(text="Удалить из избранного")
+
     # Функция отображения товаров в корзине
     def show_cart(self) -> None:
         self.clear_window()

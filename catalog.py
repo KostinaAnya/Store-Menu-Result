@@ -21,8 +21,11 @@ class Catalog:
             messagebox.showerror("Ошибка", f"Не удалось загрузить товары: {str(e)}")
     
     # Функция возвращения списка уникальных категорий товаров
-    def get_categories(self) -> None:
-        return list(set(product.category for product in self.products))
+    def get_categories(self) -> list:
+        categories_dict = {}
+        for product in self.products:
+            categories_dict[product.category] = True
+        return list(categories_dict.keys())
     
     # Функция возвращения всех товаров заданной категории
     def get_products_by_category(self, category: str) -> list:
